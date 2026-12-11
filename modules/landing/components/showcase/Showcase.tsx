@@ -11,7 +11,7 @@ import { Letters } from "../intro/IntroHeadline";
 import { Marquee } from "./Marquee";
 
 const CELL_WIDE = [10, 16] as const; // many small characters
-const CELL_PHONE = [8.5, 14] as const;
+const CELL_PHONE = [9.5, 15] as const;
 // the waves come out of the sculpture's face, which is at the bottom middle, once the head has appeared
 const WAVE_ORIGIN = [0.5, 0.8] as const;
 const sizes = SHOWCASE_ICONS.map((i) => i.size);
@@ -36,8 +36,8 @@ export function Showcase() {
         e.currentTarget.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
       }}
     >
-      {/* a wall of characters behind everything: dark until the head has appeared, then waves roll out of the head; it also lights up under the pointer and rings out from clicks */}
-      <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={1.8} animate={!reduced} className="pointer-events-none absolute inset-0 z-0 size-full" />
+      {/* a wall of characters behind everything: dark until the head has appeared, then waves roll out of the head; it also lights up under the pointer and rings out from clicks. On a phone the waves and the changing characters still run, but in a lighter form and without the pointer part. */}
+      <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={1.8} animate={!reduced} interactive={!phone} lite={phone} fps={phone ? 30 : 0} className="pointer-events-none absolute inset-0 z-0 size-full" />
 
       {/* in front of the icons and the marquee: both pass behind it, so its dark parts hide them */}
       <div className="sh-lean pointer-events-none absolute bottom-[-12svh] left-1/2 z-20 h-[44svh] md:bottom-[-31svh] md:h-[73svh]">
@@ -85,12 +85,6 @@ export function Showcase() {
       </nav>
 
       <Marquee />
-
-      {phone && (
-        <p aria-hidden className="sh-hint pointer-events-none absolute left-0 right-0 top-[max(1rem,env(safe-area-inset-top))] z-30 text-center text-[0.7rem] uppercase tracking-[0.3em] text-white/60">
-          ↻ drag to spin
-        </p>
-      )}
     </section>
   );
 }

@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DotMatrix } from "@/components/ascii/DotMatrix";
 import { createPixelSampler, frameStamp } from "@/components/ascii/pixelSampler";
 import { useInView } from "@/hooks/useInView";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { canUseWebGL } from "@/lib/canUseWebGL";
-import { useAdaptiveQuality } from "../../hooks/useAdaptiveQuality";
+import { MAX_QUALITY_STEP, useAdaptiveQuality } from "../../hooks/useAdaptiveQuality";
 import { useBlackHole } from "../../hooks/useBlackHole";
 import { useOrbModel } from "../../hooks/useOrbModel";
 import { useIntroSequence } from "../../hooks/useIntroSequence";
@@ -71,7 +72,9 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
   // if the orb model cannot be loaded, fall back to the lensing shader on its own instead of an empty screen
   const onOrbsFail = useCallback(() => setModel("lensing"), []);
   const lensing = useBlackHole(ref, live && model === "lensing", onFail);
-  const quality = useAdaptiveQuality(live && inView && phase !== "revealed", forcedQuality);
+  // on a phone or tablet (a touch screen with no hover) the lightest version is the default: no measuring first, no stepping down
+  const touchScreen = useMediaQuery("(hover: none) and (pointer: coarse)");
+  const quality = useAdaptiveQuality(live && inView && phase !== "revealed", forcedQuality ?? (touchScreen ? MAX_QUALITY_STEP : null));
   const orbs = useOrbModel(ref, live && model === "orbs", onOrbsFail, quality);
   const blackHole = model === "orbs" ? orbs : lensing;
   const { frame, startBoom, setHeld: holdCamera } = blackHole;

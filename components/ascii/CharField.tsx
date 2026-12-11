@@ -20,6 +20,12 @@ type Props = {
   startDelay?: number;
   /** false draws one still picture and ignores the pointer */
   animate?: boolean;
+  /** false leaves out the pointer glow and the click rings (the waves and the changing characters still run) */
+  interactive?: boolean;
+  /** a lighter picture for weak devices: one set of waves, fewer wobbles */
+  lite?: boolean;
+  /** the most times a second the wall is redrawn (0 = every display frame) */
+  fps?: number;
   className?: string;
 };
 
@@ -56,6 +62,9 @@ export function CharField({
   origin = DEFAULT_ORIGIN,
   startDelay = 1.6,
   animate = true,
+  interactive = true,
+  lite = false,
+  fps = 0,
   className,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -74,6 +83,15 @@ export function CharField({
     let cols = 0;
     let rows = 0;
     let atlas: HTMLCanvasElement | null = null;
+    // what never changes for a cell is worked out once, when the size changes, not on every frame
+    let cellD = new Float32Array(0); // distance from the origin
+    let cellAng = new Float32Array(0); // angle from the origin
+    let cellPace = new Float32Array(0); // how often its character changes
+    let cellOff = new Float32Array(0); // when, within that rhythm
+    let cellFade = new Float32Array(0); // the linear fade from top to bottom
+    let cellShim = new Float32Array(0); // where it is in the slow shimmer
+    let cellStep = new Int32Array(0); // the step its character was last changed at
+    let cellGlyph = new Uint8Array(0);
     let w = 0; // cell size in device pixels
     let h = 0;
 
@@ -126,6 +144,30 @@ export function CharField({
       cols = Math.ceil(canvas.clientWidth / cw);
       rows = Math.ceil(canvas.clientHeight / ch);
       buildAtlas();
+      const n = cols * rows;
+      cellD = new Float32Array(n);
+      cellAng = new Float32Array(n);
+      cellPace = new Float32Array(n);
+      cellOff = new Float32Array(n);
+      cellFade = new Float32Array(n);
+      cellShim = new Float32Array(n);
+      cellStep = new Int32Array(n).fill(-1);
+      cellGlyph = new Uint8Array(n);
+      const W = canvas.clientWidth;
+      const H = canvas.clientHeight;
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const c = j * cols + i;
+          const dx0 = (i + 0.5) * cw - W * origin[0];
+          const dy0 = (j + 0.5) * ch - H * origin[1];
+          cellD[c] = Math.hypot(dx0, dy0);
+          cellAng[c] = Math.atan2(dy0, dx0);
+          cellPace[c] = 0.15 + 0.9 * hash(j, i + 9.7);
+          cellOff[c] = hash(i + 3.1, j + 5.3) * 40;
+          cellFade[c] = 0.55 + 0.45 * (1 - ((j + 0.5) * ch) / H); // a linear fade: stronger at the top of the screen, calmer below
+          cellShim[c] = i * 0.21 + j * 0.34;
+        }
+      }
     };
 
     const pointer = { x: -9999, y: -9999, on: false, k: 0 }; // k: how strongly the glow shows, eased towards 1 (on) or 0 (off)
@@ -177,44 +219,54 @@ export function CharField({
       lastNow = now;
       if (!wavesBegan && !rings.length) return;
       const clock = now / 1000;
+      const wobT = k * 26;
       for (let j = 0; j < rows; j++) {
         const y = (j + 0.5) * ch;
-        const fade = 0.55 + 0.45 * (1 - y / H); // a linear fade: stronger at the top of the screen, calmer below
         for (let i = 0; i < cols; i++) {
+          const c = j * cols + i;
           const x = (i + 0.5) * cw;
-          const dx0 = x - ox;
-          const dy0 = y - oy;
-          const d = Math.hypot(dx0, dy0);
-          const ang = Math.atan2(dy0, dx0);
+          const d = cellD[c];
+          const ang = cellAng[c];
           // 0 until the first wave reaches this cell, then it fades in behind the wave
           const shown = still ? 1 : smooth(d - 40, d + 220, reveal) * (wavesBegan ? 1 : 0);
 
           // every character changes on its own: its own pace, its own moment, and a small flash when it does
-          const pace = 0.15 + 0.9 * hash(j, i + 9.7);
-          const step = clock * pace + hash(i + 3.1, j + 5.3) * 40;
-          const glyph = Math.floor(hash(i + Math.floor(step) * 7.13, j + 1.7) * glyphs.length);
-          const flash = still ? 0 : Math.exp(-(step - Math.floor(step)) * 7) * 0.22;
+          const step = clock * cellPace[c] + cellOff[c];
+          const whole = Math.floor(step);
+          if (whole !== cellStep[c]) {
+            cellStep[c] = whole;
+            cellGlyph[c] = Math.floor(hash(i + whole * 7.13, j + 1.7) * glyphs.length); // only worked out when it actually changes
+          }
+          const glyph = cellGlyph[c];
+          const flash = still ? 0 : Math.exp(-(step - whole) * 7) * 0.22;
 
           let v = 0;
           if (shown > 0) {
-            const shimmer = 0.6 + 0.8 * (0.5 + 0.5 * Math.sin(i * 0.21 + j * 0.34 + t * 0.4 + 2.4 * Math.sin(j * 0.09 - t * 0.15)));
-            v = base * fade * shimmer * shown + flash * shown * (0.4 + base);
+            const shimmer = 0.6 + 0.8 * (0.5 + 0.5 * Math.sin(cellShim[c] + t * 0.4 + (lite ? 0 : 2.4 * Math.sin(j * 0.09 - t * 0.15))));
+            v = base * cellFade[c] * shimmer * shown + flash * shown * (0.4 + base);
             if (!still) {
-              // Two sets of waves going out of the origin at different paces, so they slide over each other. The fronts wobble
-              // (the radius is bent by the angle and the time) and are strongest straight up from the head.
-              const wob = k * (26 * Math.sin(ang * 3 + t * 0.3) + 14 * Math.sin(ang * 7 - t * 0.22) + 8 * Math.sin(d * 0.012 - t * 0.4));
+              // Waves going out of the origin; the fronts wobble (the radius is bent by the angle and the time). The full version has
+              // a second, finer set sliding over the first and some directions livelier than others; the light version has one set.
+              const wob = lite
+                ? wobT * Math.sin(ang * 3 + t * 0.3)
+                : wobT * Math.sin(ang * 3 + t * 0.3) + k * (14 * Math.sin(ang * 7 - t * 0.22) + 8 * Math.sin(d * 0.012 - t * 0.4));
               const dw = d + wob;
-              const slow = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (dw / spacing - (t * speed) / spacing)), 2.4);
-              const fast = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (dw / (200 * k) - (t * 85 * k) / (200 * k))), 3);
-              const fan = 0.75 + 0.25 * Math.sin(ang * 2 + t * 0.18); // some directions are livelier than others
-              v += (0.85 * slow + 0.4 * fast) * Math.exp(-d / 1500) * fan * shown;
+              const slow = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * ((dw - t * speed) / spacing)), 2.4);
+              let waves = 0.85 * slow;
+              let fan = 0.85;
+              if (!lite) {
+                const fast = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * ((dw - t * 85 * k) / (200 * k))), 3);
+                waves += 0.4 * fast;
+                fan = 0.75 + 0.25 * Math.sin(ang * 2 + t * 0.18); // some directions are livelier than others
+              }
+              v += waves * Math.exp(-d / 1500) * fan * shown;
               // the front of the first wave glows
               const front = (d - reveal) / 70;
               v += Math.exp(-front * front) * 0.7;
             }
           }
           let glow = 0;
-          if (animate) {
+          if (animate && interactive) {
             if (pointer.k > 0.01) {
               const dx = x - pointer.x;
               const dy = y - pointer.y;
@@ -256,17 +308,22 @@ export function CharField({
 
     let raf = 0;
     if (animate) {
+      let lastDraw = 0;
       const loop = (now: number) => {
-        draw(now);
         raf = requestAnimationFrame(loop);
+        if (fps > 0 && now - lastDraw < 1000 / fps - 3) return; // a lower rate on weak devices: the waves are slow, so it still looks smooth
+        lastDraw = now;
+        draw(now);
       };
       raf = requestAnimationFrame(loop);
-      // the canvas lets the pointer through, so the page is listened to instead
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerdown", onDown);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-      document.addEventListener("pointerleave", onLeave);
+      if (interactive) {
+        // the canvas lets the pointer through, so the page is listened to instead
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerdown", onDown);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+        document.addEventListener("pointerleave", onLeave);
+      }
     } else {
       draw(0, true);
     }
@@ -279,7 +336,7 @@ export function CharField({
       window.removeEventListener("pointercancel", onUp);
       document.removeEventListener("pointerleave", onLeave);
     };
-  }, [chars, cell, dark, light, hot, base, origin, startDelay, animate]);
+  }, [chars, cell, dark, light, hot, base, origin, startDelay, animate, interactive, lite, fps]);
 
   return <canvas ref={ref} aria-hidden className={className} />;
 }

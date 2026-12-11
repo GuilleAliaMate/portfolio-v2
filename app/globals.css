@@ -69,8 +69,6 @@ body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   mask-position: 0 0;
   animation: sh-head 2.4s cubic-bezier(0.45, 0.05, 0.3, 1) 0.35s both, sh-float 9s ease-in-out 2.6s infinite;
 }
-@keyframes sh-hint { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
-.sh-hint { opacity: 0; animation: sh-hint 6s ease-in-out 2.8s both; }
 @keyframes sh-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.2svh) scale(1.015); } }
 .sh-lean { transform: translate3d(calc(-50% + var(--px, 0) * -18px), calc(var(--py, 0) * -10px), 0); transition: transform 0.6s ease-out; }
 @keyframes sh-bob { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, -7px); } 50% { transform: translate(-3px, 4px); } 75% { transform: translate(-6px, -3px); } }
@@ -79,6 +77,22 @@ body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .sh-marquee { animation: sh-marquee 26s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .sh-fade, .sh-pop, .sh-bob, .sh-marquee { animation: none; opacity: 1; transform: none; filter: none; }
-  .sh-hint { animation: none; opacity: 0.7; }
   .sh-head { animation: none; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Phones: the heavy effects are left out - blur and brightness filters and the mask on big, moving pictures cost a lot of
+   graphics work on a phone - and the same things simply fade in. */
+@media (max-width: 767px) {
+  .bl-in { animation-name: bl-in-lite; }
+  .bl-out { animation-name: bl-out-lite; }
+  @keyframes bl-in-lite { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes bl-out-lite { from { opacity: 1; } to { opacity: 0; } }
+  .sh-pop { animation-name: sh-pop-lite; }
+  @keyframes sh-pop-lite { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+  .sh-head {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: sh-head-lite 1.4s ease-out 0.3s both, sh-float 9s ease-in-out 1.8s infinite;
+  }
+  @keyframes sh-head-lite { from { opacity: 0; transform: translateY(4svh); } to { opacity: 1; transform: none; } }
 }

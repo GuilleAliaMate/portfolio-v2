@@ -166,7 +166,7 @@ export function useIconSwirl(
       };
       for (let i = 0; i < n; i++) fill(i);
       // try small changes to one icon at a time; keep the ones that give it more room (early on, a few slightly worse ones too, to get out of dead ends)
-      const tries = compact ? 9000 : 4000; // a phone has less room, so the search tries harder
+      const tries = compact ? 4500 : 4000; // a phone has less room, so the search tries a little harder, but not so hard that the page waits for it
       for (let it = 0; it < tries; it++) {
         const i = it % n;
         const before = crowding(i);
@@ -221,8 +221,12 @@ export function useIconSwirl(
         const el = els[i];
         if (!el) return;
         const s = b.size * g.vs;
-        el.style.width = `${s}px`;
-        el.style.height = `${s}px`;
+        if (el.dataset.s !== String(s)) {
+          // the size only changes when the screen does: writing it every frame would make the browser look at the layout every frame
+          el.style.width = `${s}px`;
+          el.style.height = `${s}px`;
+          el.dataset.s = String(s);
+        }
         el.style.transform = `translate3d(${(b.x + b.ox - s / 2).toFixed(2)}px, ${(b.y + b.oy - s / 2).toFixed(2)}px, 0) scale(${b.k.toFixed(4)})`;
         el.style.opacity = (0.55 + 0.45 * near(b.theta)).toFixed(3);
       });
@@ -237,13 +241,11 @@ export function useIconSwirl(
     let raf = 0;
     let turn = 0;
     let last = 0;
-    let spin = 0; // extra turning from a flick of the finger, in radians per second; it dies away on its own
     const loop = (now: number) => {
       // the clock, not a count of frames, drives the turn, so a slow frame never slows the tornado down (it just draws it where it should be)
       if (last) {
         const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-        turn += (OMEGA + spin) * dt;
-        spin *= Math.exp(-dt * 1.3);
+        turn += OMEGA * dt;
       }
       last = now;
       draw(turn, now);
@@ -262,30 +264,6 @@ export function useIconSwirl(
     });
     ro.observe(root);
 
-    // on a phone, dragging a finger across the screen spins the tornado, and letting go flicks it on
-    let drag: { id: number; x: number; t: number } | null = null;
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== "touch" || (e.target as HTMLElement).closest("a")) return;
-      drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp };
-    };
-    const onDrag = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const dt = Math.max(1, e.timeStamp - drag.t) / 1000;
-      const dx = e.clientX - drag.x;
-      turn += dx * 0.006; // follows the finger
-      spin = Math.max(-5, Math.min(5, (dx / dt) * 0.006)); // and keeps going at the finger's speed when it lets go
-      drag = { id: drag.id, x: e.clientX, t: e.timeStamp };
-    };
-    const onUp = (e: PointerEvent) => {
-      if (drag && e.pointerId === drag.id) drag = null;
-    };
-    if (compact) {
-      root.addEventListener("pointerdown", onDown);
-      root.addEventListener("pointermove", onDrag);
-      root.addEventListener("pointerup", onUp);
-      root.addEventListener("pointercancel", onUp);
-    }
-
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const r = root.getBoundingClientRect();
@@ -299,10 +277,6 @@ export function useIconSwirl(
       ro.disconnect();
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerleave", onLeave);
-      root.removeEventListener("pointerdown", onDown);
-      root.removeEventListener("pointermove", onDrag);
-      root.removeEventListener("pointerup", onUp);
-      root.removeEventListener("pointercancel", onUp);
     };
   }, [section, icons, sizes, animate, compact]);
 }
