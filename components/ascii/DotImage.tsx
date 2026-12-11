@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 const LEVELS = 40; // how many grey steps the dots can have
 
 type Props = {
+  /** called once, when the picture has loaded and been drawn for the first time */
+  onDrawn?: () => void;
   src: string;
   /** size of one dot in CSS px */
   pitch?: number;
@@ -18,7 +20,11 @@ type Props = {
  * Draws a picture as a grid of round dots that keep the picture's own colours, once (and again when it is resized). Where the picture is opaque the canvas is
  * filled solid black first, so whatever is behind it is hidden by the silhouette and the dots only add the light.
  */
-export function DotImage({ src, pitch = 2, dot = 0.86, gamma = 1, className }: Props) {
+export function DotImage({ src, pitch = 2, dot = 0.86, gamma = 1, onDrawn, className }: Props) {
+  const drawn = useRef(onDrawn);
+  useEffect(() => {
+    drawn.current = onDrawn;
+  }, [onDrawn]);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -75,6 +81,9 @@ export function DotImage({ src, pitch = 2, dot = 0.86, gamma = 1, className }: P
         ctx.fillStyle = `rgb(${v},${v},${v})`;
         ctx.fill(path);
       });
+      const done = drawn.current; // the first time only
+      drawn.current = undefined;
+      done?.();
     };
 
     img.onload = () => alive && draw();

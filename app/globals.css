@@ -8,7 +8,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-line-seed);
+  --font-sans: var(--font-outfit);
 }
 
 body {
@@ -66,13 +66,13 @@ body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   mask-repeat: no-repeat;
   -webkit-mask-position: 0 0;
   mask-position: 0 0;
-  animation: sh-head 2.4s cubic-bezier(0.45, 0.05, 0.3, 1) 0.35s both;
+  animation: sh-head 2.4s cubic-bezier(0.45, 0.05, 0.3, 1) 0.1s both;
 }
 .sh-lean { transform: translateX(-50%); } /* the sculpture stays where it is: no floating, no leaning */
 @keyframes sh-bob { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, -7px); } 50% { transform: translate(-3px, 4px); } 75% { transform: translate(-6px, -3px); } }
 .sh-bob { animation: sh-bob var(--bob, 7s) ease-in-out var(--bob-delay, 0s) infinite; }
 @keyframes sh-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.sh-marquee { animation: sh-marquee 60s linear infinite; }
+.sh-marquee { animation: sh-marquee 110s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .sh-fade, .sh-pop, .sh-bob, .sh-marquee { animation: none; opacity: 1; transform: none; filter: none; }
   .sh-head { animation: none; -webkit-mask-image: none; mask-image: none; }
@@ -94,3 +94,10 @@ body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
   }
   @keyframes sh-head-lite { from { opacity: 0; transform: translateY(4svh); } to { opacity: 1; transform: none; } }
 }
+
+/* The second screen appears in two steps: the head first, then everything else. While the section says data-stage="head", the words
+   and the icons hold their first frame (hidden: their entrance animations are paused before they start) and the marquee is invisible. */
+section[data-stage="head"] .stage-rest,
+section[data-stage="head"] .stage-rest * { animation-play-state: paused !important; }
+.stage-rest-hide { transition: opacity 1.2s ease-out; }
+section[data-stage="head"] .stage-rest-hide { opacity: 0; }

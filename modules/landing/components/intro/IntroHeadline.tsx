@@ -60,7 +60,7 @@ export function IntroHeadline({ visible }: { visible: boolean }) {
   }, [index, reduced, visible]);
 
   const enter = reduced ? "" : "hl-in";
-  const size = "text-[clamp(2.5rem,11.5vw,5.25rem)] leading-[1.05] font-[family-name:var(--font-line-seed)] font-normal text-white";
+  const size = "text-[clamp(2.5rem,11.5vw,5.25rem)] leading-[1.05] font-[family-name:var(--font-outfit)] font-normal text-white";
   const fade = `transition-[opacity,filter,transform] duration-700 ease-out ${visible ? "opacity-100" : "opacity-0 blur-md"}`;
 
   const leadLines = HEADLINE_LINES.map((line, i) => ({

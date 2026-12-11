@@ -30,7 +30,7 @@ Touch screens start the black hole in its lightest version. On the second screen
 2. In Vercel choose **Add New → Project**, import the repository and keep the defaults (Framework: Next.js, build command `next build`).
 3. Deploy. There are no environment variables to set.
 
-The fonts (LINE Seed JP, Instrument Serif, Lusitana, Geist Mono) are fetched from Google Fonts at build time and served from your own domain.
+The fonts (Outfit, Instrument Serif, Lusitana, Geist Mono) are fetched from Google Fonts at build time and served from your own domain.
 
 ## Where things are
 
