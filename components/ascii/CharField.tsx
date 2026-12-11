@@ -104,7 +104,7 @@ export function CharField({
       atlas.width = w * glyphs.length;
       atlas.height = h * LEVELS * 2;
       const a = atlas.getContext("2d")!;
-      a.font = `${Math.round(cw * 1.25 * dpr)}px ui-monospace, "JetBrains Mono", Menlo, monospace`;
+      a.font = `${Math.round(cw * 1.25 * dpr)}px ui-monospace, Menlo, monospace`;
       a.textAlign = "center";
       a.textBaseline = "middle";
       const mix = (x: number, y: number, t: number) => Math.round(x + (y - x) * t);

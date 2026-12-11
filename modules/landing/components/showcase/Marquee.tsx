@@ -9,7 +9,7 @@ export function Marquee() {
     <div
       data-floor
       aria-label={MARQUEE_TEXT.replaceAll("·", "-").trim()}
-      className="pointer-events-none absolute inset-x-0 top-[82%] z-[15] md:top-[79%] overflow-hidden whitespace-pre font-[family-name:var(--font-line-seed)] text-[clamp(1.75rem,7vw,5.625rem)] md:text-[clamp(1.75rem,6.25vw,5.625rem)] leading-[1.15] font-bold text-white"
+      className="pointer-events-none absolute inset-x-0 bottom-[-0.12em] z-[15] overflow-hidden whitespace-pre font-[family-name:var(--font-lusitana)] text-[clamp(6rem,40vw,14rem)] md:text-[clamp(4rem,14vw,16rem)] leading-none font-normal text-white"
     >
       <div aria-hidden className="sh-marquee flex w-max">
         <span>{half}</span>

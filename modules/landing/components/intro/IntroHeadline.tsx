@@ -60,7 +60,7 @@ export function IntroHeadline({ visible }: { visible: boolean }) {
   }, [index, reduced, visible]);
 
   const enter = reduced ? "" : "hl-in";
-  const size = "text-[clamp(2.5rem,9.5vw,4.375rem)] leading-[1.05] font-[family-name:var(--font-line-seed)] font-bold text-white";
+  const size = "text-[clamp(2.5rem,11.5vw,5.25rem)] leading-[1.05] font-[family-name:var(--font-line-seed)] font-normal text-white";
   const fade = `transition-[opacity,filter,transform] duration-700 ease-out ${visible ? "opacity-100" : "opacity-0 blur-md"}`;
 
   const leadLines = HEADLINE_LINES.map((line, i) => ({
@@ -83,7 +83,7 @@ export function IntroHeadline({ visible }: { visible: boolean }) {
         {word.split("\n").map((row, r, rows) => {
           const before = rows.slice(0, r).join("").length; // letters on the rows above, so the stagger carries on down
           return (
-            <Line key={`${word}-${r}`} className="font-[family-name:var(--font-jetbrains)] font-bold text-[var(--word-color)]">
+            <Line key={`${word}-${r}`} className="font-[family-name:var(--font-instrument)] text-[1.2em] leading-[0.95] font-normal text-[var(--word-color)]">
               {row.split(" ").map((part, i, parts) => (
                 // each word stays whole when a line wraps
                 <span key={i} className={`inline-block whitespace-nowrap ${i < parts.length - 1 ? "mr-[0.25em]" : ""}`}>

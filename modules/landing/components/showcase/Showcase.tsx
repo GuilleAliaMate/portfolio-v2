@@ -29,18 +29,12 @@ export function Showcase() {
     <section
       ref={section}
       className="sh-fade relative h-svh w-full touch-none overflow-hidden bg-black"
-      onPointerMove={(e) => {
-        // the sculpture leans a little away from the pointer
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--px", String((e.clientX - r.left) / r.width - 0.5));
-        e.currentTarget.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
-      }}
     >
       {/* a wall of characters behind everything: dark until the head has appeared, then waves roll out of the head; it also lights up under the pointer and rings out from clicks. On a phone the waves and the changing characters still run, but in a lighter form and without the pointer part. */}
       <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={1.8} animate={!reduced} interactive={!phone} lite={phone} fps={phone ? 30 : 0} className="pointer-events-none absolute inset-0 z-0 size-full" />
 
       {/* in front of the icons and the marquee: both pass behind it, so its dark parts hide them */}
-      <div className="sh-lean pointer-events-none absolute bottom-[-12svh] left-1/2 z-20 h-[44svh] md:bottom-[-31svh] md:h-[73svh]">
+      <div className="sh-lean pointer-events-none absolute bottom-[calc(42svh-min(73svh,126vw))] left-1/2 z-20 h-[min(73svh,126vw)]">
         <div className="sh-head h-full" style={{ aspectRatio: `${SCULPTURE.width} / ${SCULPTURE.height}` }}>
           <DotImage src={SCULPTURE.src} pitch={phone ? 2 : 3} gamma={0.7} className="size-full select-none" />
         </div>
@@ -75,7 +69,7 @@ export function Showcase() {
               data-obstacle
               href={href}
               aria-label={label}
-              className="sh-bob block whitespace-nowrap font-[family-name:var(--font-jetbrains)] text-[clamp(2.25rem,12.5vw,3.25rem)] leading-[1.1] font-bold text-[#ff4000] max-md:px-3 max-md:py-1 max-md:active:scale-95 max-md:active:text-white md:text-[clamp(1.75rem,6.25vw,5.625rem)] transition-colors duration-300 hover:text-white focus-visible:text-white focus-visible:outline-none"
+              className="sh-bob block whitespace-nowrap font-[family-name:var(--font-instrument)] text-[clamp(3.1rem,17vw,4.6rem)] leading-[1.05] font-normal text-[#ff4000] max-md:px-3 max-md:py-1 max-md:active:scale-95 max-md:active:text-white md:text-[clamp(2.5rem,8.2vw,7.4rem)] transition-colors duration-300 hover:text-white focus-visible:text-white focus-visible:outline-none"
               style={{ "--bob": `${6 + n * 1.5}s`, "--bob-delay": `${-n * 1.7}s` } as CSSProperties}
             >
               <Letters text={label} start={300 + n * 160} step={60} className="bl-in" />
