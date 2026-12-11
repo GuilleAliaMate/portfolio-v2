@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { CharField } from "@/components/ascii/CharField";
 import { DotImage } from "@/components/ascii/DotImage";
 import { CSSProperties, useRef } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -9,6 +10,10 @@ import { useIconSwirl } from "../../hooks/useIconSwirl";
 import { Letters } from "../intro/IntroHeadline";
 import { Marquee } from "./Marquee";
 
+const CELL_WIDE = [10, 16] as const; // many small characters
+const CELL_PHONE = [8.5, 14] as const;
+// the waves come out of the sculpture's face, which is at the bottom middle, once the head has appeared
+const WAVE_ORIGIN = [0.5, 0.8] as const;
 const sizes = SHOWCASE_ICONS.map((i) => i.size);
 
 /** The screen after the explosion: the four sections as big words, dotted tech icons circling them, a sculpture and a marquee. */
@@ -31,6 +36,9 @@ export function Showcase() {
         e.currentTarget.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
       }}
     >
+      {/* a wall of characters behind everything: dark until the head has appeared, then waves roll out of the head; it also lights up under the pointer and rings out from clicks */}
+      <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={1.8} animate={!reduced} className="pointer-events-none absolute inset-0 z-0 size-full" />
+
       {/* in front of the icons and the marquee: both pass behind it, so its dark parts hide them */}
       <div className="sh-lean pointer-events-none absolute bottom-[-12svh] left-1/2 z-20 h-[44svh] md:bottom-[-31svh] md:h-[73svh]">
         <div className="sh-head h-full" style={{ aspectRatio: `${SCULPTURE.width} / ${SCULPTURE.height}` }}>
