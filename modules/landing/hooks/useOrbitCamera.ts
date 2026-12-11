@@ -5,18 +5,18 @@ import { useCallback, useRef } from "react";
 // on a tall (phone) screen the hole is sized by the narrow side, so it is brought closer to fill the width
 export const portraitBoost = (width: number, height: number) => (height > width ? 1.35 : 1);
 export const REST_ZOOM = 10; // resting view (was 13: the black hole is about a quarter smaller)
-export const PLUNGE_ZOOM = 160; // end of the fall-in: the shadow fills the screen (keep above ~110)
-export const REST_ELEV = 9; // resting camera elevation above the disk plane, degrees
+const PLUNGE_ZOOM = 160; // end of the fall-in: the shadow fills the screen (keep above ~110)
+const REST_ELEV = 9; // resting camera elevation above the disk plane, degrees
 export const BOOM_S = 2.7; // length of the explosion in seconds
 const WAVE_REACH = 2.9 * 270; // radius of the shockwave when it is done, in reference pixels (270 = half the screen height); past every corner
-export const DEG = Math.PI / 180;
+const DEG = Math.PI / 180;
 const ELEV_LIMIT = 70;
 const MAX_STEP_PX = 40; // largest pointer jump (px) applied in one event
 const MAX_SPIN = 2.2; // fastest coasting spin after a flick, rad/s
 const YAW_PER_PX = 0.0035; // radians the view turns per pixel dragged sideways (a full-width swipe is about 4.5 rad)
 const ELEV_PER_PX = 0.18; // degrees the viewing angle changes per pixel dragged up or down
 
-export const sstep = (a: number, b: number, x: number) => {
+const sstep = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
 };

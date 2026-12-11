@@ -1,5 +1,5 @@
 /** Uploads the disk texture baked from Blender (public/textures/bh-particles.png, see design/build_particle_disk.py). */
-export const DISK_TEXTURE = "/textures/bh-particles.png";
+const DISK_TEXTURE = "/textures/bh-particles.png";
 
 export function loadDiskTexture(gl: WebGLRenderingContext, onLoad: () => void, onError: () => void) {
   const img = new Image();

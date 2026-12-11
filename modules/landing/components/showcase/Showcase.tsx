@@ -34,7 +34,7 @@ export function Showcase() {
       <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={1.8} animate={!reduced} interactive={!phone} lite={phone} fps={phone ? 30 : 0} className="pointer-events-none absolute inset-0 z-0 size-full" />
 
       {/* in front of the icons and the marquee: both pass behind it, so its dark parts hide them */}
-      <div className="sh-lean pointer-events-none absolute bottom-[calc(42svh-min(73svh,126vw))] left-1/2 z-20 h-[min(73svh,126vw)]">
+      <div className="sh-lean pointer-events-none absolute bottom-[calc(32svh-30px-min(50svh,90vw))] left-1/2 z-20 h-[min(50svh,90vw)] md:bottom-[calc(42svh-min(73svh,126vw))] md:h-[min(73svh,126vw)]">
         <div className="sh-head h-full" style={{ aspectRatio: `${SCULPTURE.width} / ${SCULPTURE.height}` }}>
           <DotImage src={SCULPTURE.src} pitch={phone ? 2 : 3} gamma={0.7} className="size-full select-none" />
         </div>

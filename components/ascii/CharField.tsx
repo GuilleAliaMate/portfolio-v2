@@ -205,11 +205,8 @@ export function CharField({
       const t = still ? 0 : (now - start) / 1000; // seconds since the waves began (negative before)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const W = canvas.clientWidth;
-      const H = canvas.clientHeight;
       // everything that is measured in px is made smaller on a narrow screen, so a phone shows the same picture in less space
       const k = Math.min(1, Math.max(0.55, W / 1200));
-      const ox = W * origin[0];
-      const oy = H * origin[1];
       const wavesBegan = still || t >= 0;
       const reveal = still ? 1e5 : Math.max(0, t) * REVEAL_SPEED * k; // radius that the first wave has uncovered so far
       const spacing = WAVE_SPACING * k;

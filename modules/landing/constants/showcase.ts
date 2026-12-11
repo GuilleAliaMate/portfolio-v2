@@ -1,5 +1,5 @@
-export type ShowcaseIcon = { name: string; src: string; size: number };
-export type ShowcaseLabel = { label: string; href: string; x: number; y: number }; // x, y: centre, in % of the screen
+type ShowcaseIcon = { name: string; src: string; size: number };
+type ShowcaseLabel = { label: string; href: string; x: number; y: number }; // x, y: centre, in % of the screen
 
 // the bigger icons (120px); every other one is 80px
 const LARGE = new Set(["typescript", "python", "terraform", "aws", "claude", "docker", "postgre"]);
@@ -9,8 +9,8 @@ const ICON_NAMES = [
   "postman", "arduino", "raspi", "android", "railway", "gitlab", "hermes", "xcode", "codex", "linux",
 ];
 
-export const ICON_SIZE_LARGE = 120;
-export const ICON_SIZE_SMALL = 80;
+const ICON_SIZE_LARGE = 120;
+const ICON_SIZE_SMALL = 80;
 
 export const SHOWCASE_ICONS: ShowcaseIcon[] = ICON_NAMES.map((name) => ({
   name,
