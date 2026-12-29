@@ -1,1 +1,1 @@
-export type IntroPhase = "idle" | "exploding" | "revealed";
+export type IntroPhase = "idle" | "matrix" | "revealed";

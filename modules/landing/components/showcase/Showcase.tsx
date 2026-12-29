@@ -6,18 +6,31 @@ import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { COMPACT_LABELS, SCULPTURE, SHOWCASE_ICONS, SHOWCASE_LABELS } from "../../constants/showcase";
+import { WALL_CELL_PHONE as CELL_PHONE, WALL_CELL_WIDE as CELL_WIDE } from "../../constants/wall"; // the same grid as the matrix rain before it
 import { useIconSwirl } from "../../hooks/useIconSwirl";
 import { Letters } from "../intro/IntroHeadline";
 import { Marquee } from "./Marquee";
 
-const CELL_WIDE = [10, 16] as const; // many small characters
-const CELL_PHONE = [9.5, 15] as const;
 // the waves come out of the sculpture's face, which is at the bottom middle, once the head has appeared
 const WAVE_ORIGIN = [0.5, 0.8] as const;
 const sizes = SHOWCASE_ICONS.map((i) => i.size);
 
 /** The screen after the explosion: the four sections as big words, dotted tech icons circling them, a sculpture and a marquee. */
-export function Showcase() {
+type Props = {
+  /** "wait": mounted and drawn but invisible and still, so the heavy work (the head's dots, the icons' places, the glyph atlas) is done before it is needed.
+   * "rain": the wall builds itself as matrix rain over the previous screen and nothing else plays yet. "play": the normal entrance. */
+  stage?: "wait" | "rain" | "play";
+  /** where the rain spreads out from, as a fraction of the width and of the height */
+  rainOrigin?: readonly [number, number];
+  /** called when the rain is over and the wall is complete */
+  onRainDone?: () => void;
+};
+
+export function Showcase({ stage = "play", rainOrigin, onRainDone }: Props) {
+  const [rain, setRain] = useState<readonly [number, number] | undefined>(); // the wall rains from the moment the stage says so, and keeps its rain state after
+  if (stage === "rain" && !rain) setRain(rainOrigin ?? [0.5, 0.5]);
+  const fade = stage === "play" && !rain; // after the rain there is nothing to fade in from: the wall is already on screen
+  const paused = stage !== "play";
   const reduced = useReducedMotion();
   const section = useRef<HTMLElement>(null);
   const icons = useRef<(HTMLElement | null)[]>([]);
@@ -26,28 +39,29 @@ export function Showcase() {
   useIconSwirl(section, icons, sizes, !reduced, phone);
 
   // The head comes first. Everything else waits (the words and icons are held at their first frame, the wall and the marquee stay
-  // hidden) until the head's picture is drawn and its entrance has mostly played.
+  // hidden) until the head's picture is drawn and its entrance has mostly played. While `paused` (the matrix rain is still covering
+  // this screen) the head's picture is already loaded and drawn, but nothing plays: it all starts the moment the rain is gone.
   const [headReady, setHeadReady] = useState(false);
   const [restOn, setRestOn] = useState(false);
   const onHeadDrawn = useCallback(() => setHeadReady(true), []);
   useEffect(() => {
-    if (!headReady) return;
+    if (!headReady || paused) return;
     const id = setTimeout(() => setRestOn(true), 1500);
     return () => clearTimeout(id);
-  }, [headReady]);
+  }, [headReady, paused]);
 
   return (
     <section
       ref={section}
       data-stage={restOn ? "rest" : "head"}
-      className="sh-fade relative h-svh w-full touch-none overflow-hidden bg-black"
+      className={`${fade ? "sh-fade" : ""} ${paused ? "" : "bg-black"} ${stage === "wait" ? "invisible" : ""} relative z-10 h-svh w-full touch-none overflow-hidden`}
     >
       {/* a wall of characters behind everything: dark until the head has appeared (startDelay waits for that), then waves roll out of the head; it also lights up under the pointer and rings out from clicks. On a phone the waves and the changing characters still run, but in a lighter form and without the pointer part. */}
-      <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={restOn ? 0.2 : 9999} animate={!reduced} interactive={!phone} lite={phone} fps={phone ? 30 : 0} className="pointer-events-none absolute inset-0 z-0 size-full" />
+      <CharField cell={phone ? CELL_PHONE : CELL_WIDE} origin={WAVE_ORIGIN} startDelay={restOn ? 0.2 : 9999} rain={rain} rainReady onRainDone={onRainDone} animate={!reduced} interactive={!phone} lite={phone} fps={phone ? 30 : 0} className="pointer-events-none absolute inset-0 z-0 size-full" />
 
       {/* in front of the icons and the marquee: both pass behind it, so its dark parts hide them */}
       <div className="sh-lean pointer-events-none absolute bottom-[calc(32svh-30px-min(50svh,90vw))] left-1/2 z-20 h-[min(50svh,90vw)] md:bottom-[calc(42svh-min(73svh,126vw))] md:h-[min(73svh,126vw)]">
-        <div className="sh-head h-full" style={{ aspectRatio: `${SCULPTURE.width} / ${SCULPTURE.height}`, animationPlayState: headReady ? "running" : "paused" }}>
+        <div className="sh-head h-full" style={{ aspectRatio: `${SCULPTURE.width} / ${SCULPTURE.height}`, animationPlayState: headReady && !paused ? "running" : "paused" }}>
           <DotImage src={SCULPTURE.src} pitch={phone ? 2 : 3} gamma={0.7} onDrawn={onHeadDrawn} className="size-full select-none" />
         </div>
       </div>
@@ -67,6 +81,7 @@ export function Showcase() {
             height={256}
             alt=""
             unoptimized
+            loading="eager"
             draggable={false}
             className="sh-pop size-full select-none"
             style={{ "--d": `${500 + i * 70}ms` } as CSSProperties}

@@ -47,11 +47,19 @@ const DOT_PALETTE = [
 //   "lensing" = the lensing shader on its own: the fallback if the orb model cannot load (also at /?hole=lensing for testing)
 type HoleModel = "orbs" | "lensing";
 
-export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
+type Props = {
+  /** the visitor clicked the black hole; the argument is where, as a fraction of the width and of the height */
+  onMatrixStart?: (origin: readonly [number, number]) => void;
+  /** the intro was skipped (or motion is reduced): go straight to the next screen */
+  onRevealed?: () => void;
+};
+
+export function IntroCanvas({ onMatrixStart, onRevealed }: Props) {
   const ref = useRef<HTMLElement>(null);
   const label = useRef<HTMLSpanElement>(null);
+  const pointerAt = useRef<readonly [number, number]>([0.5, 0.5]); // the last place the pointer was: the rain spreads out from there
   const inView = useInView(ref);
-  const { phase, explode, skip, reduced } = useIntroSequence();
+  const { phase, start, skip, reduced } = useIntroSequence();
   const [supported, setSupported] = useState<boolean | null>(null); // null until checked on the client
   const [model, setModel] = useState<HoleModel | null>(null);
   const [ready, setReady] = useState(false);
@@ -74,17 +82,17 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
   const lensing = useBlackHole(ref, live && model === "lensing", onFail);
   // on a phone or tablet (a touch screen with no hover) the lightest version is the default: no measuring first, no stepping down
   const touchScreen = useMediaQuery("(hover: none) and (pointer: coarse)");
-  const quality = useAdaptiveQuality(live && inView && phase !== "revealed", forcedQuality ?? (touchScreen ? MAX_QUALITY_STEP : null));
+  const quality = useAdaptiveQuality(live && inView && phase === "idle", forcedQuality ?? (touchScreen ? MAX_QUALITY_STEP : null));
   const orbs = useOrbModel(ref, live && model === "orbs", onOrbsFail, quality);
   const blackHole = model === "orbs" ? orbs : lensing;
-  const { frame, startBoom, setHeld: holdCamera } = blackHole;
+  const { frame, setHeld: holdCamera } = blackHole;
 
   useEffect(() => {
-    if (phase === "exploding") startBoom();
-  }, [phase, startBoom]);
+    if (phase === "matrix") onMatrixStart?.(pointerAt.current); // the next screen builds itself over this one, as matrix rain
+  }, [phase, onMatrixStart]);
 
   useEffect(() => {
-    if (phase === "revealed") onRevealed?.(); // the black screen at the end of the explosion hands over to the next screen
+    if (phase === "revealed") onRevealed?.();
   }, [phase, onRevealed]);
 
   const phaseRef = useRef(phase);
@@ -110,7 +118,7 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
   const gesture = useOrbitGesture({
     rotate: blackHole.rotate,
     setDragging: blackHole.setDragging,
-    onActivate: explode,
+    onActivate: start,
     onHold: useCallback(
       (down: boolean) => {
         holdCamera(down);
@@ -127,6 +135,10 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
       className="relative h-svh w-full overflow-hidden bg-background"
       onPointerMove={(e) => {
         if (label.current) label.current.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 14}px)`;
+        pointerAt.current = [e.clientX / window.innerWidth, e.clientY / window.innerHeight];
+      }}
+      onPointerDown={(e) => {
+        pointerAt.current = [e.clientX / window.innerWidth, e.clientY / window.innerHeight]; // a tap has no move before it
       }}
     >
       {supported === true && (
@@ -137,7 +149,7 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
             channel="red"
             pitch={quality >= 2 ? DOT_PITCH_LIGHT : DOT_PITCH}
             sampler={sampler}
-            maxFps={quality >= 2 ? 30 : 0}
+            maxFps={phase !== "idle" ? 15 : quality >= 2 ? 30 : 0}
             palette={DOT_PALETTE}
             shimmer={0.18}
             className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-1000 ${ready || reduced ? "opacity-100" : "opacity-0"}`}
@@ -148,7 +160,7 @@ export function IntroCanvas({ onRevealed }: { onRevealed?: () => void }) {
             channel="green"
             pitch={quality >= 2 ? DOT_PITCH_LIGHT : DOT_PITCH}
             sampler={sampler}
-            maxFps={quality >= 2 ? 30 : 0}
+            maxFps={phase !== "idle" ? 15 : quality >= 2 ? 30 : 0}
             hues={SKY_HUES}
             shimmer={0.15}
             gamma={0.7}
